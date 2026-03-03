@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Is This Job Right?</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#080c14;--surf:#0d1526;--border:#1e2d45;--txt:#cdd6f4;--muted:#6b7fa3;--accent:#3b82f6;--green:#4ade80;--yellow:#fbbf24;--red:#f87171;--mono:'DM Mono','Fira Code',monospace;--sans:'Segoe UI',system-ui,sans-serif}
+body{width:300px;background:var(--bg);color:var(--txt);font-family:var(--sans);padding:14px}
+h1{font-size:13px;font-weight:600;margin-bottom:3px}
+p{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+.btn{display:block;width:100%;padding:9px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border:none;border-radius:8px;font-family:var(--mono);font-size:12px;font-weight:600;cursor:pointer;margin-bottom:12px;letter-spacing:.03em}
+.btn:hover{opacity:.9}
+hr{border:none;border-top:1px solid var(--border);margin-bottom:10px}
+.hdr{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:7px}
+.item{display:flex;align-items:center;gap:9px;padding:8px 10px;background:var(--surf);border:1px solid var(--border);border-radius:6px;margin-bottom:5px}
+.sc{font-family:var(--mono);font-size:15px;font-weight:500;min-width:30px}
+.meta{flex:1;min-width:0}
+.role{font-size:11px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.empty{font-size:11px;color:var(--muted);text-align:center;padding:6px}
+</style>
+</head>
+<body>
+<h1>Is This Job Right?</h1>
+<p>Visit a job listing and click the <strong>Analyze JD</strong> button.</p>
+<button class="btn" id="open">Open Analyzer</button>
+<hr/>
+<div class="hdr">Recent Analyses</div>
+<div id="list"><div class="empty">No analyses yet.</div></div>
+<script src="popup.js"></script>
+</body>
+</html>

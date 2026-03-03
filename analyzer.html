@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Is This Job Right?</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --bg: #080c14;
+      --surf: #0d1526;
+      --surf2: #111c30;
+      --border: #1e2d45;
+      --border2: #243449;
+      --txt: #cdd6f4;
+      --muted: #6b7fa3;
+      --accent: #3b82f6;
+      --green: #4ade80;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --mono: 'DM Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --sans: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--txt);
+      font-family: var(--sans)
+    }
+
+    /* header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--border)
+    }
+
+    .logo {
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      box-shadow: 0 0 16px rgba(59, 130, 246, .3)
+    }
+
+    .htxt h1 {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .02em
+    }
+
+    .htxt p {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono)
+    }
+
+    .badge {
+      margin-left: auto;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .04em;
+      background: rgba(59, 130, 246, .1);
+      border: 1px solid rgba(59, 130, 246, .25);
+      color: var(--accent)
+    }
+
+    /* body */
+    .body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px
+    }
+
+    /* jd meta */
+    .jd-meta {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px
+    }
+
+    .jd-role {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .jd-co {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 2px
+    }
+
+    /* loading */
+    #state-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 32px 0
+    }
+
+    .ring {
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .loading-txt {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7
+    }
+
+    .loading-txt strong {
+      color: var(--txt)
+    }
+
+    /* score hero */
+    .hero {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, .07), transparent 60%);
+      pointer-events: none
+    }
+
+    .hero-lbl {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px
+    }
+
+    .hero-num {
+      font-family: var(--mono);
+      font-size: 60px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -2px
+    }
+
+    .hero-num.good {
+      color: var(--green);
+      text-shadow: 0 0 28px rgba(74, 222, 128, .3)
+    }
+
+    .hero-num.mid {
+      color: var(--yellow);
+      text-shadow: 0 0 28px rgba(251, 191, 36, .3)
+    }
+
+    .hero-num.poor {
+      color: var(--red);
+      text-shadow: 0 0 28px rgba(248, 113, 113, .3)
+    }
+
+    .hero-verdict {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      font-family: var(--mono)
+    }
+
+    /* criteria */
+    .criterion {
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px
+    }
+
+    .crit-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px
+    }
+
+    .crit-icon {
+      font-size: 13px;
+      width: 22px;
+      text-align: center
+    }
+
+    .crit-name {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .06em;
+      color: var(--muted);
+      text-transform: uppercase;
+      flex: 1
+    }
+
+    .crit-score {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      min-width: 30px;
+      text-align: right
+    }
+
+    .bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width .6s cubic-bezier(.34, 1.56, .64, 1)
+    }
+
+    .crit-reason {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 7px;
+      line-height: 1.55
+    }
+
+    /* history */
+    .hist-hdr {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .1em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px
+    }
+
+    .hist-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px
+    }
+
+    .hist-score {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 500;
+      min-width: 34px
+    }
+
+    .hist-meta {
+      flex: 1;
+      min-width: 0
+    }
+
+    .hist-role {
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .hist-co {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .hist-date {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    /* token input */
+    .token-row {
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .token-input {
+      flex: 1;
+      background: var(--surf2);
+      border: 1px solid var(--border2);
+      border-radius: 7px;
+      padding: 7px 10px;
+      color: var(--txt);
+      font-family: var(--mono);
+      font-size: 11px;
+      outline: none
+    }
+
+    .token-input:focus {
+      border-color: var(--accent)
+    }
+
+    .token-save {
+      padding: 7px 12px;
+      background: rgba(59, 130, 246, .15);
+      border: 1px solid rgba(59, 130, 246, .3);
+      border-radius: 7px;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer
+    }
+
+    .token-save:hover {
+      background: rgba(59, 130, 246, .25)
+    }
+
+    .token-note {
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 4px
+    }
+
+    .token-note a {
+      color: var(--accent);
+      text-decoration: none
+    }
+
+    /* error */
+    .err-box {
+      background: rgba(248, 113, 113, .07);
+      border: 1px solid rgba(248, 113, 113, .25);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--red);
+      line-height: 1.6
+    }
+
+    /* empty */
+    .empty {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7
+    }
+
+    .empty .icon {
+      font-size: 28px;
+      margin-bottom: 10px
+    }
+
+    /* footer */
+    .footer {
+      padding: 11px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px rgba(74, 222, 128, .6);
+      display: inline-block;
+      margin-right: 5px;
+      vertical-align: middle
+    }
+
+    /* states */
+    #state-result {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeUp .4s ease
+    }
+
+    #state-nojd {
+      display: none
+    }
+
+    #state-error {
+      display: none
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <div class="logo">🔍</div>
+    <div class="htxt">
+      <h1>Is This Job Right?</h1>
+      <p id="hf-model">HuggingFace · SmolLM2-135M</p>
+    </div>
+    <div class="badge" id="badge">HF Inference</div>
+  </div>
+
+  <div class="body">
+
+    <!-- JD meta strip -->
+    <div class="jd-meta" id="jd-meta" style="display:none">
+      <div class="jd-role" id="jd-title">—</div>
+      <div class="jd-co" id="jd-company">—</div>
+    </div>
+
+    <!-- HF token row (optional) -->
+    <div id="token-section">
+      <div class="token-row">
+        <input class="token-input" id="hf-token" type="password" placeholder="HF token (optional — hf_…)"
+          autocomplete="off" />
+        <button class="token-save" id="token-save-btn">Save</button>
+      </div>
+      <div class="token-note">
+        Optional: a free <a href="https://huggingface.co/settings/tokens" target="_blank">HuggingFace token</a>
+        raises the rate limit. Works without one.
+      </div>
+      <div class="token-note" id="token-status" style="margin-top:4px"></div>
+    </div>
+
+    <!-- Loading -->
+    <div id="state-loading">
+      <div class="ring"></div>
+      <div class="loading-txt" id="loading-txt">
+        <strong>Calling HuggingFace inference…</strong><br>
+        Model cold-starts take ~15 s on first call.
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="state-result">
+      <div class="hero">
+        <div class="hero-lbl">overall fit score</div>
+        <div class="hero-num" id="overall-num">—</div>
+        <div class="hero-verdict" id="overall-verdict">—</div>
+      </div>
+      <div id="criteria-list"></div>
+      <div id="history-wrap" style="display:none">
+        <div class="hist-hdr" style="margin-top:4px">recent analyses</div>
+        <div id="history-list"></div>
+      </div>
+    </div>
+
+    <!-- No pending JD -->
+    <div id="state-nojd">
+      <div class="empty">
+        <div class="icon">📋</div>
+        Visit a job listing and click the<br>
+        <strong>"Analyze JD"</strong> button to start.
+      </div>
+      <div id="history-wrap-2" style="display:none">
+        <div class="hist-hdr">recent analyses</div>
+        <div id="history-list-2"></div>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div id="state-error">
+      <div class="err-box" id="err-msg"></div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <span><span class="dot"></span>results stored locally</span>
+    <span id="footer-model">SmolLM2-135M-Instruct</span>
+  </div>
+
+  <script src="analyzer.js"></script>
+</body>
+
+</html>

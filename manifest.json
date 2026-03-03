@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Is This Job Right?",
+  "version": "2.0.0",
+  "description": "Analyze job descriptions using AI — results in seconds, history saved locally.",
+  "permissions": [
+    "storage",
+    "windows",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Is This Job Right?",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; connect-src https://router.huggingface.co;"
+  }
+}
