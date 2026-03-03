@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Is This Job Right? — AI Job Description Analyzer</title>
+    <meta name="description"
+        content="A Chrome extension that analyzes any job description and scores it across 5 criteria — locally, privately, in seconds." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Sora:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        :root {
+            --bg: #060a12;
+            --surf: #0c1424;
+            --surf2: #111d32;
+            --border: #1a2b42;
+            --border2: #22364f;
+            --txt: #d4dff5;
+            --muted: #5c7599;
+            --accent: #3b82f6;
+            --accent2: #60a5fa;
+            --green: #4ade80;
+            --yellow: #fbbf24;
+            --red: #f87171;
+            --mono: 'DM Mono', monospace;
+            --sans: 'Sora', system-ui, sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--txt);
+            font-family: var(--sans);
+            line-height: 1.6;
+            overflow-x: hidden
+        }
+
+        /* NOISE */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* GRID BG */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 48px 48px;
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        section,
+        nav,
+        footer {
+            position: relative;
+            z-index: 1
+        }
+
+        /* NAV */
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 40px;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(6, 10, 18, 0.85);
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none
+        }
+
+        .nav-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            box-shadow: 0 0 20px rgba(59, 130, 246, .4)
+        }
+
+        .nav-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--txt);
+            letter-spacing: .01em
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 28px;
+            list-style: none
+        }
+
+        .nav-links a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color .15s
+        }
+
+        .nav-links a:hover {
+            color: var(--txt)
+        }
+
+        .nav-cta {
+            padding: 8px 18px;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            color: #fff;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            letter-spacing: .03em;
+            transition: opacity .15s;
+            box-shadow: 0 0 20px rgba(59, 130, 246, .25)
+        }
+
+        .nav-cta:hover {
+            opacity: .85
+        }
+
+        /* HERO */
+        .hero {
+            min-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 80px 24px;
+            background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(29, 78, 216, .18), transparent);
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            margin-bottom: 28px;
+            background: rgba(59, 130, 246, .08);
+            border: 1px solid rgba(59, 130, 246, .2);
+            border-radius: 20px;
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: .08em;
+            color: var(--accent2);
+            animation: fadeDown .6s ease both;
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 8px rgba(74, 222, 128, .6);
+            animation: pulse 2s infinite
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .4
+            }
+        }
+
+        @keyframes fadeDown {
+            from {
+                opacity: 0;
+                transform: translateY(-12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        h1 {
+            font-size: clamp(2.4rem, 6vw, 4.2rem);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -.03em;
+            margin-bottom: 22px;
+            animation: fadeUp .7s .1s ease both;
+        }
+
+        h1 span {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-sub {
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            color: var(--muted);
+            max-width: 540px;
+            margin: 0 auto 40px;
+            font-weight: 300;
+            line-height: 1.7;
+            animation: fadeUp .7s .2s ease both;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeUp .7s .3s ease both
+        }
+
+        .btn-primary {
+            padding: 13px 28px;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+            color: #fff;
+            border-radius: 28px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            letter-spacing: .02em;
+            box-shadow: 0 4px 32px rgba(59, 130, 246, .35);
+            transition: all .2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 40px rgba(59, 130, 246, .45)
+        }
+
+        .btn-secondary {
+            padding: 13px 28px;
+            background: transparent;
+            color: var(--txt);
+            border: 1px solid var(--border2);
+            border-radius: 28px;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all .2s;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            color: var(--accent2)
+        }
+
+        /* SCORE PREVIEW */
+        .hero-preview {
+            margin-top: 64px;
+            background: var(--surf);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px 32px;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .5);
+            animation: fadeUp .8s .4s ease both;
+            text-align: left;
+        }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .preview-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--red);
+            box-shadow: none;
+            margin-right: 2px
+        }
+
+        .preview-dot.y {
+            background: var(--yellow)
+        }
+
+        .preview-dot.g {
+            background: var(--green)
+        }
+
+        .preview-title {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--muted);
+            margin-left: 8px;
+            letter-spacing: .05em
+        }
+
+        .preview-score {
+            text-align: center;
+            margin-bottom: 20px
+        }
+
+        .preview-score-lbl {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: .1em;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 4px
+        }
+
+        .preview-num {
+            font-family: var(--mono);
+            font-size: 56px;
+            font-weight: 300;
+            color: var(--green);
+            line-height: 1;
+            text-shadow: 0 0 32px rgba(74, 222, 128, .3)
+        }
+
+        .preview-verdict {
+            font-size: 12px;
+            color: var(--muted);
+            font-family: var(--mono)
+        }
+
+        .preview-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px
+        }
+
+        .preview-icon {
+            font-size: 13px;
+            width: 20px;
+            text-align: center
+        }
+
+        .preview-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: .05em;
+            color: var(--muted);
+            text-transform: uppercase;
+            flex: 1
+        }
+
+        .preview-bar {
+            flex: 2;
+            height: 3px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden
+        }
+
+        .preview-bar-fill {
+            height: 100%;
+            border-radius: 2px
+        }
+
+        .preview-val {
+            font-family: var(--mono);
+            font-size: 11px;
+            min-width: 28px;
+            text-align: right
+        }
+
+        /* SECTIONS */
+        .section {
+            padding: 90px 24px
+        }
+
+        .section-inner {
+            max-width: 1000px;
+            margin: 0 auto
+        }
+
+        .section-tag {
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: .12em;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 12px
+        }
+
+        .section-title {
+            font-size: clamp(1.6rem, 3vw, 2.4rem);
+            font-weight: 700;
+            letter-spacing: -.02em;
+            margin-bottom: 16px
+        }
+
+        .section-sub {
+            font-size: 1rem;
+            color: var(--muted);
+            max-width: 520px;
+            line-height: 1.7
+        }
+
+        /* HOW IT WORKS */
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 48px
+        }
+
+        .step {
+            background: var(--surf);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            position: relative;
+            transition: border-color .2s
+        }
+
+        .step:hover {
+            border-color: var(--border2)
+        }
+
+        .step-num {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: .1em;
+            color: var(--accent);
+            margin-bottom: 14px
+        }
+
+        .step-icon {
+            font-size: 24px;
+            margin-bottom: 12px
+        }
+
+        .step h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px
+        }
+
+        .step p {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.6
+        }
+
+        /* CRITERIA */
+        .criteria-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 48px
+        }
+
+        .crit-card {
+            background: var(--surf);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            transition: border-color .2s
+        }
+
+        .crit-card:hover {
+            border-color: var(--border2)
+        }
+
+        .crit-icon {
+            font-size: 22px;
+            margin-bottom: 10px
+        }
+
+        .crit-name {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px
+        }
+
+        .crit-desc {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.5
+        }
+
+        /* SETUP */
+        .setup-steps {
+            margin-top: 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            max-width: 620px
+        }
+
+        .setup-step {
+            display: flex;
+            gap: 18px;
+            align-items: flex-start;
+            background: var(--surf);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 24px
+        }
+
+        .setup-num {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--accent);
+            background: rgba(59, 130, 246, .1);
+            border: 1px solid rgba(59, 130, 246, .2);
+            border-radius: 6px;
+            padding: 4px 10px;
+            white-space: nowrap;
+            margin-top: 2px
+        }
+
+        .setup-step h3 {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px
+        }
+
+        .setup-step p {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.6
+        }
+
+        .setup-step a {
+            color: var(--accent2);
+            text-decoration: none
+        }
+
+        .setup-step a:hover {
+            text-decoration: underline
+        }
+
+        .code {
+            font-family: var(--mono);
+            font-size: 11px;
+            background: var(--surf2);
+            border: 1px solid var(--border);
+            padding: 2px 8px;
+            border-radius: 4px;
+            color: var(--accent2)
+        }
+
+        /* PRIVACY */
+        .privacy-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-top: 40px
+        }
+
+        .privacy-card {
+            background: var(--surf);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px 22px;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start
+        }
+
+        .privacy-icon {
+            font-size: 18px;
+            margin-top: 2px
+        }
+
+        .privacy-card h3 {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px
+        }
+
+        .privacy-card p {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.5
+        }
+
+        /* TROUBLESHOOT */
+        .faq {
+            margin-top: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 680px
+        }
+
+        .faq-item {
+            background: var(--surf);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px 22px
+        }
+
+        .faq-q {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start
+        }
+
+        .faq-q::before {
+            content: 'Q';
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--accent);
+            background: rgba(59, 130, 246, .1);
+            border: 1px solid rgba(59, 130, 246, .2);
+            border-radius: 4px;
+            padding: 2px 6px;
+            margin-top: 1px;
+            flex-shrink: 0
+        }
+
+        .faq-a {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.6;
+            padding-left: 32px
+        }
+
+        /* CTA */
+        .cta-section {
+            padding: 90px 24px;
+            text-align: center;
+            background: radial-gradient(ellipse 60% 60% at 50% 100%, rgba(29, 78, 216, .12), transparent);
+        }
+
+        .cta-section h2 {
+            font-size: clamp(1.6rem, 3vw, 2.2rem);
+            font-weight: 700;
+            letter-spacing: -.02em;
+            margin-bottom: 14px
+        }
+
+        .cta-section p {
+            color: var(--muted);
+            font-size: 1rem;
+            margin-bottom: 36px
+        }
+
+        /* FOOTER */
+        footer {
+            padding: 24px 40px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .footer-left {
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 6px rgba(74, 222, 128, .5)
+        }
+
+        footer a {
+            color: var(--muted);
+            text-decoration: none
+        }
+
+        footer a:hover {
+            color: var(--txt)
+        }
+
+        @media(max-width:640px) {
+            nav {
+                padding: 14px 20px
+            }
+
+            .nav-links {
+                display: none
+            }
+
+            .section {
+                padding: 60px 20px
+            }
+
+            footer {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAV -->
+    <nav>
+        <a class="nav-logo" href="#">
+            <div class="nav-icon">🔍</div>
+            <span class="nav-name">Is This Job Right?</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#setup">Setup</a></li>
+            <li><a href="#privacy">Privacy</a></li>
+            <li><a href="#faq">FAQ</a></li>
+        </ul>
+        <a class="nav-cta" href="#setup">Get the Extension</a>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-badge">
+            <span class="badge-dot"></span>
+            AI-Powered · Free · Private
+        </div>
+        <h1>Stop guessing.<br><span>Know before you apply.</span></h1>
+        <p class="hero-sub">Paste any job description — the extension scores it across 5 criteria in seconds so you only
+            spend time on roles worth pursuing.</p>
+        <div class="hero-actions">
+            <a href="#setup" class="btn-primary">Install the Extension</a>
+            <a href="#how" class="btn-secondary">See how it works</a>
+        </div>
+
+        <!-- SCORE PREVIEW -->
+        <div class="hero-preview">
+            <div class="preview-header">
+                <span class="preview-dot"></span>
+                <span class="preview-dot y"></span>
+                <span class="preview-dot g"></span>
+                <span class="preview-title">Is This Job Right? · Analyzer</span>
+            </div>
+            <div class="preview-score">
+                <div class="preview-score-lbl">Overall Fit Score</div>
+                <div class="preview-num">7.5</div>
+                <div class="preview-verdict">◆ Decent match — dig deeper</div>
+            </div>
+            <div class="preview-row">
+                <span class="preview-icon">🔥</span>
+                <span class="preview-label">Pain Points</span>
+                <div class="preview-bar">
+                    <div class="preview-bar-fill" style="width:60%;background:var(--yellow)"></div>
+                </div>
+                <span class="preview-val" style="color:var(--yellow)">6/10</span>
+            </div>
+            <div class="preview-row">
+                <span class="preview-icon">🎯</span>
+                <span class="preview-label">Seniority Match</span>
+                <div class="preview-bar">
+                    <div class="preview-bar-fill" style="width:80%;background:var(--green)"></div>
+                </div>
+                <span class="preview-val" style="color:var(--green)">8/10</span>
+            </div>
+            <div class="preview-row">
+                <span class="preview-icon">⚡</span>
+                <span class="preview-label">Burnout Risk</span>
+                <div class="preview-bar">
+                    <div class="preview-bar-fill" style="width:40%;background:var(--red)"></div>
+                </div>
+                <span class="preview-val" style="color:var(--red)">4/10</span>
+            </div>
+            <div class="preview-row">
+                <span class="preview-icon">🛠</span>
+                <span class="preview-label">Skill Fit</span>
+                <div class="preview-bar">
+                    <div class="preview-bar-fill" style="width:90%;background:var(--green)"></div>
+                </div>
+                <span class="preview-val" style="color:var(--green)">9/10</span>
+            </div>
+            <div class="preview-row">
+                <span class="preview-icon">📈</span>
+                <span class="preview-label">Growth Potential</span>
+                <div class="preview-bar">
+                    <div class="preview-bar-fill" style="width:70%;background:var(--green)"></div>
+                </div>
+                <span class="preview-val" style="color:var(--green)">7/10</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section" id="how">
+        <div class="section-inner">
+            <div class="section-tag">How it works</div>
+            <h2 class="section-title">Three clicks to a decision</h2>
+            <p class="section-sub">No copy-pasting. No switching tabs. The button appears right on the job page.</p>
+
+            <div class="steps">
+                <div class="step">
+                    <div class="step-num">STEP 01</div>
+                    <div class="step-icon">🌐</div>
+                    <h3>Open any job listing</h3>
+                    <p>Visit LinkedIn, Naukri, Indeed, Glassdoor, or any company careers page. The extension detects job
+                        pages automatically.</p>
+                </div>
+                <div class="step">
+                    <div class="step-num">STEP 02</div>
+                    <div class="step-icon">🔍</div>
+                    <h3>Click "Analyze JD"</h3>
+                    <p>A floating button appears at the bottom-right of the page. Click it — the extension extracts and
+                        reads the job description for you.</p>
+                </div>
+                <div class="step">
+                    <div class="step-num">STEP 03</div>
+                    <div class="step-icon">📊</div>
+                    <h3>Read your score</h3>
+                    <p>An analysis window opens in 5–15 seconds with a scored breakdown and a short reason for each
+                        criterion.</p>
+                </div>
+                <div class="step">
+                    <div class="step-num">STEP 04</div>
+                    <div class="step-icon">🕐</div>
+                    <h3>Check your history</h3>
+                    <p>Your last 5 analyses are saved locally so you can compare roles side by side without
+                        re-analyzing.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CRITERIA -->
+    <section class="section" style="padding-top:0">
+        <div class="section-inner">
+            <div class="section-tag">What gets scored</div>
+            <h2 class="section-title">5 signals that actually matter</h2>
+            <p class="section-sub">Each criterion is scored 1–10 with a short reason. The headline number is the overall
+                median.</p>
+
+            <div class="criteria-grid">
+                <div class="crit-card">
+                    <div class="crit-icon">🔥</div>
+                    <div class="crit-name">Pain Points</div>
+                    <div class="crit-desc">Stress signals, crunch culture, pressure language hidden in the JD</div>
+                </div>
+                <div class="crit-card">
+                    <div class="crit-icon">🎯</div>
+                    <div class="crit-name">Seniority Match</div>
+                    <div class="crit-desc">Whether the role level actually matches a mid-level engineer</div>
+                </div>
+                <div class="crit-card">
+                    <div class="crit-icon">⚡</div>
+                    <div class="crit-name">Burnout Risk</div>
+                    <div class="crit-desc">Work-life balance red flags — "fast-paced", "wear many hats", etc.</div>
+                </div>
+                <div class="crit-card">
+                    <div class="crit-icon">🛠</div>
+                    <div class="crit-name">Skill Fit</div>
+                    <div class="crit-desc">How well the responsibilities match common software engineering skills</div>
+                </div>
+                <div class="crit-card">
+                    <div class="crit-icon">📈</div>
+                    <div class="crit-name">Growth Potential</div>
+                    <div class="crit-desc">Learning opportunities, ownership, mentorship and promotion hints</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SETUP -->
+    <section class="section" id="setup"
+        style="background:linear-gradient(180deg,transparent,rgba(29,78,216,.04),transparent)">
+        <div class="section-inner">
+            <div class="section-tag">Setup</div>
+            <h2 class="section-title">Up and running in 5 minutes</h2>
+            <p class="section-sub">No account needed. No subscription. Just a free HuggingFace token and you're done.
+            </p>
+
+            <div class="setup-steps">
+                <div class="setup-step">
+                    <span class="setup-num">01</span>
+                    <div>
+                        <h3>Download the extension</h3>
+                        <p>Download the ZIP from the <a href="https://github.com" target="_blank">GitHub repository</a>
+                            and unzip it to a folder on your computer.</p>
+                    </div>
+                </div>
+                <div class="setup-step">
+                    <span class="setup-num">02</span>
+                    <div>
+                        <h3>Load it into Chrome</h3>
+                        <p>Open <span class="code">chrome://extensions</span> → enable <strong>Developer mode</strong>
+                            (top right) → click <strong>Load unpacked</strong> → select the unzipped folder.</p>
+                    </div>
+                </div>
+                <div class="setup-step">
+                    <span class="setup-num">03</span>
+                    <div>
+                        <h3>Get a free HuggingFace token</h3>
+                        <p>Go to <a href="https://huggingface.co/settings/tokens"
+                                target="_blank">huggingface.co/settings/tokens</a> → New token → Read access → Create.
+                            Copy the <span class="code">hf_...</span> token.</p>
+                    </div>
+                </div>
+                <div class="setup-step">
+                    <span class="setup-num">04</span>
+                    <div>
+                        <h3>Paste your token and save</h3>
+                        <p>Open the extension, paste the token into the field at the top, click <strong>Save</strong>.
+                            You only do this once — it's stored locally.</p>
+                    </div>
+                </div>
+                <div class="setup-step">
+                    <span class="setup-num">05</span>
+                    <div>
+                        <h3>Visit any job listing and click Analyze JD</h3>
+                        <p>The 🔍 button appears at the bottom-right of supported pages. Click it and your score appears
+                            in seconds.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PRIVACY -->
+    <section class="section" id="privacy">
+        <div class="section-inner">
+            <div class="section-tag">Privacy</div>
+            <h2 class="section-title">Your data stays yours</h2>
+            <p class="section-sub">The extension is built with a simple rule: collect nothing, store locally, send only
+                what's necessary.</p>
+
+            <div class="privacy-grid">
+                <div class="privacy-card">
+                    <span class="privacy-icon">🤖</span>
+                    <div>
+                        <h3>AI runs on HuggingFace</h3>
+                        <p>Job description text is sent to HuggingFace's API for analysis only. No other service
+                            receives it.</p>
+                    </div>
+                </div>
+                <div class="privacy-card">
+                    <span class="privacy-icon">🔑</span>
+                    <div>
+                        <h3>Token stored locally</h3>
+                        <p>Your HuggingFace token is saved in Chrome's built-in local storage. It never goes anywhere
+                            except the API call.</p>
+                    </div>
+                </div>
+                <div class="privacy-card">
+                    <span class="privacy-icon">📋</span>
+                    <div>
+                        <h3>History is local only</h3>
+                        <p>Your last 5 analysis results are stored on your device only. No server, no cloud, no account.
+                        </p>
+                    </div>
+                </div>
+                <div class="privacy-card">
+                    <span class="privacy-icon">🚫</span>
+                    <div>
+                        <h3>Zero tracking</h3>
+                        <p>No analytics, no logging, no telemetry. The extension has no idea who you are or how often
+                            you use it.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" style="padding-top:0">
+        <div class="section-inner">
+            <div class="section-tag">Troubleshooting</div>
+            <h2 class="section-title">Common questions</h2>
+
+            <div class="faq">
+                <div class="faq-item">
+                    <div class="faq-q">The "Analyze JD" button doesn't appear on the page</div>
+                    <div class="faq-a">Scroll down so the full job description loads first. The extension detects job
+                        pages by looking for keywords like "responsibilities" and "requirements" in the page text.</div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-q">"Extension context invalidated" error</div>
+                    <div class="faq-a">This happens when the extension is reloaded while a job tab is already open.
+                        Simply press F5 to refresh the job listing tab, then click Analyze JD again.</div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-q">"No JD text found" warning on the button</div>
+                    <div class="faq-a">The extension couldn't extract enough text from the page. Scroll down to fully
+                        load the job description and try again.</div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-q">Analysis is taking longer than 30 seconds</div>
+                    <div class="faq-a">The AI model may be cold-starting on HuggingFace's servers. This usually resolves
+                        within 15–20 seconds. The extension retries automatically up to 3 times.</div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-q">The analyzer window shows an error about closing and retrying</div>
+                    <div class="faq-a">Close the analyzer window completely, refresh the job listing tab with F5, and
+                        click the Analyze JD button fresh.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section">
+        <h2>Ready to stop applying blindly?</h2>
+        <p>Free to use. Takes 5 minutes to set up. Works on every major job board.</p>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+            <a href="#setup" class="btn-primary">Install the Extension</a>
+            <a href="https://github.com" target="_blank" class="btn-secondary">View on GitHub</a>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-left">
+            <div class="live-dot"></div>
+            <span>Is This Job Right? · Built for job seekers</span>
+        </div>
+        <div>
+            <a href="https://github.com" target="_blank">GitHub</a>
+            &nbsp;·&nbsp;
+            <a href="https://huggingface.co/settings/tokens" target="_blank">Get HF Token</a>
+        </div>
+    </footer>
+
+</body>
+
+</html>
